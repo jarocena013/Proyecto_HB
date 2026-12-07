@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 # Combinations
 import itertools
+from collections import defaultdict
 from pathlib import Path
 # Visualizar comunidades 3D
 import random
@@ -42,6 +43,41 @@ def crear_grafo(sql):
                 G.add_edge(u, v, weight=1)
 
     return G
+
+
+def modularidad(G, particion, weight='weight'):
+    fitness = 0.0
+    k = dict(G.degree(weight=weight))  # Grados ponderados
+    m = sum(k.values()) / 2  # Peso total de las aristas
+
+    suma_grados = defaultdict(float)
+    peso_interno = defaultdict(float)
+
+    # Sumar los grados de los autores de cada comunidad
+    for nodo, grado in k.items():
+        comunidad = particion[nodo]
+        suma_grados[comunidad] += grado
+
+    # Sumar el peso de las aristas internas de cada comunidad
+    for u, v, datos in G.edges(data=True):
+        comunidad_u = particion[u]
+        if comunidad_u == particion[v]:
+            peso_interno[comunidad_u] += datos.get(weight, 1)
+
+    # Ecuación 7 del artículo de referencia
+    for comunidad, grado_total in suma_grados.items():
+        a_i = grado_total / (2 * m)
+        e_ii = peso_interno[comunidad] / m
+        fitness += e_ii - a_i**2
+
+    return fitness
+
+
+def mover(particion, nodo, nueva_comunidad):
+    # Cambiar la comunidad del nodo
+    vecino = particion.copy()
+    vecino[nodo] = nueva_comunidad
+    return vecino
 
 
 def visualizar_grafo(G):
